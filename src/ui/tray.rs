@@ -1,11 +1,10 @@
 use super::gdi::wide;
-use windows::core::PCWSTR;
 use windows::Win32::Foundation::HWND;
 use windows::Win32::UI::Shell::{
     Shell_NotifyIconW, NIF_ICON, NIF_MESSAGE, NIF_TIP, NIM_ADD, NIM_DELETE, NIM_MODIFY,
     NOTIFYICONDATAW,
 };
-use windows::Win32::UI::WindowsAndMessaging::{LoadIconW, WM_APP, IDI_APPLICATION};
+use windows::Win32::UI::WindowsAndMessaging::{GetClassLongPtrW, GCLP_HICONSM, HICON, WM_APP};
 
 pub const WM_TRAY: u32 = WM_APP + 1;
 
@@ -41,9 +40,7 @@ fn icon(hwnd: HWND, tip: &str) -> NOTIFYICONDATAW {
         ..Default::default()
     };
     unsafe {
-        if let Ok(icon) = LoadIconW(None, IDI_APPLICATION) {
-            data.hIcon = icon;
-        }
+        data.hIcon = HICON(GetClassLongPtrW(hwnd, GCLP_HICONSM) as *mut _);
     }
     let w = wide(tip);
     for (i, c) in w.iter().take(127).enumerate() {

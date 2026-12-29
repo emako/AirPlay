@@ -25,8 +25,9 @@ use windows::Win32::UI::HiDpi::{
 };
 use windows::Win32::UI::Shell::ITaskbarList3;
 use windows::Win32::UI::WindowsAndMessaging::{
-    FindWindowW, LoadCursorW, RegisterClassW, SetForegroundWindow, ShowWindow, CS_DBLCLKS,
-    CS_HREDRAW, CS_VREDRAW, HCURSOR, IDC_ARROW, SW_RESTORE, WNDCLASSW,
+    FindWindowW, GetSystemMetrics, LoadCursorW, LoadImageW, RegisterClassExW, SetForegroundWindow,
+    ShowWindow, CS_DBLCLKS, CS_HREDRAW, CS_VREDRAW, HCURSOR, HICON, IDC_ARROW, IMAGE_ICON,
+    LR_SHARED, SM_CXICON, SM_CXSMICON, SM_CYICON, SM_CYSMICON, SW_RESTORE, WNDCLASSEXW,
 };
 use windows::core::{w, PCWSTR};
 
@@ -82,6 +83,21 @@ pub fn run() -> i32 {
             Err(_) => return 1,
         };
         let cursor = LoadCursorW(None, IDC_ARROW).unwrap_or(HCURSOR(std::ptr::null_mut()));
+        // winresource::set_icon assigns resource ID 1. Windows owns the shared handles.
+        let load_icon = |width, height| {
+            LoadImageW(
+                instance,
+                PCWSTR(1 as *const u16),
+                IMAGE_ICON,
+                GetSystemMetrics(width),
+                GetSystemMetrics(height),
+                LR_SHARED,
+            )
+            .map(|handle| HICON(handle.0))
+            .unwrap_or_default()
+        };
+        let icon = load_icon(SM_CXICON, SM_CYICON);
+        let small_icon = load_icon(SM_CXSMICON, SM_CYSMICON);
         for (name, proc) in [
             (
                 w!("AirPlayMain"),
@@ -90,7 +106,10 @@ pub fn run() -> i32 {
             (w!("AirPlayDeskLrc"), desktop::wndproc),
             (w!("AirPlaySettings"), settings::wndproc),
         ] {
-            let wc = WNDCLASSW {
+            let wc = WNDCLASSEXW {
+                cbSize: std::mem::size_of::<WNDCLASSEXW>() as u32,
+                hIcon: icon,
+                hIconSm: small_icon,
                 style: CS_HREDRAW | CS_VREDRAW | CS_DBLCLKS,
                 lpfnWndProc: Some(proc),
                 hInstance: instance,
@@ -99,7 +118,7 @@ pub fn run() -> i32 {
                 lpszClassName: name,
                 ..Default::default()
             };
-            if RegisterClassW(&wc) == 0 {
+            if RegisterClassExW(&wc) == 0 {
                 return 1;
             }
         }

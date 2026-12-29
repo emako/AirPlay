@@ -39,6 +39,9 @@ windows = { version = "0.58", features = [
     "Win32_UI_WindowsAndMessaging",
 ] }
 
+[build-dependencies]
+winresource = { version = "0.1", default-features = false }
+
 [profile.release]
 lto = "thin"
 codegen-units = 1
